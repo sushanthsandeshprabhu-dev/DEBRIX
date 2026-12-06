@@ -10,11 +10,12 @@ import { bookingFixture, evidencePdf, receiptFixture, recoveryFixture } from './
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const staff = {
-  operator: { username: 'ops.test', passcode: 'operator-test-passcode-2026' },
-  transporter: { username: 'driver.test', passcode: 'transporter-test-passcode-2026' },
+  operator: { username: 'operator.demo', passcode: 'operator-test-passcode-2026' },
+  transporter: { username: 'transporter.demo', passcode: 'transporter-test-passcode-2026' },
   other: { role: 'transporter', username: 'driver.other', passcode: 'another-driver-test-passcode' },
-  recycler: { username: 'facility.test', passcode: 'recycler-test-passcode-2026' },
+  recycler: { username: 'recycler.demo', passcode: 'recycler-test-passcode-2026' },
 };
+const sharedStaffPasscode = 'workflow-shared-demo-passcode-2026';
 let dataDir;
 let baseUrl;
 let child;
@@ -37,7 +38,7 @@ async function signIn(role, account = staff[role]) {
   const response = await fetch(new URL('/api/session', baseUrl), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ role, username: account.username, passcode: account.passcode }),
+    body: JSON.stringify({ role, username: account.username, passcode: sharedStaffPasscode }),
   });
   const result = await response.json();
   assert.equal(response.status, 200, 'Sign-in failed: ' + JSON.stringify(result));
@@ -64,6 +65,7 @@ before(async () => {
     cwd: root,
     env: { ...process.env, PORT: '0', DEBRIX_DATA_DIR: join(dataDir, 'data'),
       DEBRIX_STAFF_ACCOUNTS_JSON: JSON.stringify(accounts),
+      DEBRIX_STAFF_SHARED_PASSCODE: sharedStaffPasscode,
       DEBRIX_SESSION_SECRET: 'workflow-test-session-signing-key-2026' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -97,6 +99,19 @@ after(async () => {
   if (dataDir) await rm(dataDir, { recursive: true, force: true });
 });
 
+test('shared passcode signs into each role with a role-specific demo identity', async () => {
+  for (const [role, username] of Object.entries({
+    operator: 'operator.demo', transporter: 'transporter.demo', recycler: 'recycler.demo',
+  })) {
+    const { response, result } = await request('/api/session', {
+      body: { role, passcode: sharedStaffPasscode },
+    });
+    assert.equal(response.status, 200, JSON.stringify(result));
+    assert.equal(result.role, role);
+    assert.equal(result.username, username);
+  }
+});
+
 test('enforces staff roles and persists the complete pickup-to-recovery workflow', async () => {
   const home = await request('/');
   assert.equal(home.response.status, 200);
@@ -111,7 +126,7 @@ test('enforces staff roles and persists the complete pickup-to-recovery workflow
   });
   assert.equal(escalated.response.status, 401);
   const badLogin = await request('/api/session', {
-    body: { role: 'recycler', username: staff.recycler.username, passcode: staff.operator.passcode },
+    body: { role: 'recycler', username: staff.recycler.username, passcode: 'incorrect-shared-demo-passcode' },
   });
   assert.equal(badLogin.response.status, 401);
 
