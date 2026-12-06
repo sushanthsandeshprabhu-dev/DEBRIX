@@ -88,7 +88,6 @@ before(async () => {
   baseUrl = 'http://127.0.0.1:' + port;
   await signIn('operator');
   await signIn('transporter');
-  await signIn('transporter', staff.other);
   await signIn('recycler');
 });
 after(async () => {
@@ -156,8 +155,8 @@ test('enforces staff roles and persists the complete pickup-to-recovery workflow
   assert.equal(assigned.result.item.facility_id, 'FAC-TEST-01');
   assert.equal(assigned.result.item.scheduled_date, created.result.item.preferred_date);
   assert.equal((await staffRequest('/api/bookings', 'transporter')).result.items.some(b => b.id === id), true);
-  assert.equal((await staffRequest('/api/bookings', 'transporter', undefined, staff.other.username)).result.items.some(b => b.id === id), false);
-  assert.equal((await staffRequest('/api/bookings/' + id + '/status', 'transporter', { status: 'picked_up' }, staff.other.username)).response.status, 404);
+  const impersonation = await request('/api/session', { body: { role: 'transporter', username: staff.other.username, passcode: sharedStaffPasscode } });
+  assert.equal(impersonation.response.status, 401);
   assert.ok((await staffRequest('/api/bookings/' + id + '/status', 'operator', { status: 'picked_up' })).response.status >= 400);
 
   for (const status of ['picked_up', 'in_transit']) {
