@@ -11,7 +11,7 @@ This is a demonstration application, not a municipal service, verified recycler 
 - **Transporter:** view assigned work and report pickup, transit, and device GPS updates.
 - **Recycler:** confirm received weights, report discrepancies, record processing and recovered products, and close the chain of custody.
 
-Staff access is role-bound and configured with `DEBRIX_STAFF_ACCOUNTS_JSON`. Customer access uses the booking's private tracking key. The server validates role permissions and workflow transitions.
+Staff sign-in uses a workspace selector and one shared demo passcode (`DEBRIX_STAFF_SHARED_PASSCODE`). The session is still bound to the selected role. This shared credential is convenient for a judging/demo setup but does not identify individual staff; use `DEBRIX_STAFF_ACCOUNTS_JSON` with unique passcodes for production staff. Customer access uses the booking's private tracking key. The server validates role permissions and workflow transitions.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ npm install
 cp .env.example .env
 ```
 
-Set strong, unique staff passcodes and a session secret in `.env`, then run:
+Set `DEBRIX_STAFF_SHARED_PASSCODE` to a long random value and `DEBRIX_SESSION_SECRET` to a separate long random value in `.env`, then run:
 
 ```sh
 npm start
